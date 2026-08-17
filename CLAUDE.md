@@ -80,11 +80,18 @@ PROCESS.md, ai-history/   graded deliverables; ai-history/ is tracked
 ## Conventions that bite if forgotten
 
 - **Erasable syntax only** in test files and in every module they import: no
-  `enum`, no constructor parameter properties, no `namespace`. `node --test`
-  strips types instead of compiling them, so those constructs fail at run time
-  and typecheck will not warn you. Status values are a `const` tuple with a
-  derived union type (`packages/contract/src/index.ts`), never an enum. This
-  binds `status-machine.ts` and anything it imports.
+  `enum`, no constructor parameter properties, no `namespace`, no `export =`.
+  `node --test` strips types instead of compiling them, so those constructs fail
+  at run time. `"erasableSyntaxOnly": true` in `tsconfig.base.json` turns each
+  of them into a `tsc` error (TS1294) across all three workspaces, so
+  `npm run typecheck` catches them — do not remove it. Status values are a
+  `const` tuple with a derived union type (`packages/contract/src/index.ts`),
+  never an enum. This binds `status-machine.ts` and anything it imports.
+- **The service imports its own modules with the `.ts` extension**, hence
+  `allowImportingTsExtensions` in `apps/status-service/tsconfig.json`. Node's
+  type stripping resolves the real path and does not rewrite `.js` back to
+  `.ts`, so the extension in the specifier has to be the one on disk. This is
+  the service only; `apps/web` resolves through the bundler and needs neither.
 - **`packages/contract` has no build step.** Its `exports` points straight at
   `src/index.ts`, so `apps/web` needs `transpilePackages` in `next.config.ts` and
   the service reads it through `tsx`. Do not add a build script to it.
