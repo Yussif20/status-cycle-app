@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+
+# env — .env is the one file a reviewer edits, .env.example is committed
+.env
+.env.local
+
+# next.js
+.next/
+next-env.d.ts
+
+# build output
+dist/
+*.tsbuildinfo
+
+# misc
+.DS_Store
+npm-debug.log*
+
+# note: ai-history/ is a deliverable (SPEC.md §4) and is deliberately tracked.
