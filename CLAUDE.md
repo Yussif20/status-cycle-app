@@ -96,6 +96,9 @@ PROCESS.md, ai-history/   graded deliverables; ai-history/ is tracked
 - **Windows is the development machine.** npm scripts must work under `cmd.exe`:
   no `${VAR:-default}`, no POSIX-only shell syntax. Read ports and config from
   `process.env` in code, or let the framework read them.
-- `apps/web/AGENTS.md` and `apps/web/CLAUDE.md` are generated and rewritten by
-  `next dev`. They carry Next 16's own agent guidance. Leave them committed;
-  editing them is pointless.
+- **This file is the only CLAUDE.md in the repo.** `next dev` would otherwise
+  generate its own `AGENTS.md` and `CLAUDE.md` inside `apps/web`; that is turned
+  off with `agentRules: false` in `next.config.ts`. Do not re-enable it. What
+  those files were there to say is worth keeping though: **Next 16 differs from
+  older training data** — check `node_modules/next/dist/docs/` before assuming an
+  API or file convention still holds.
