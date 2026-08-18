@@ -107,6 +107,14 @@ PROCESS.md, ai-history/   graded deliverables; ai-history/ is tracked
   does not help — only the flag does. The cost is that `${OTHER_VAR}`
   interpolation is off in `.env` for everyone; there is a note at the top of
   `.env.example` saying so, because the failure is otherwise silent.
+- **The request guard is `apps/web/proxy.ts`, not `middleware.ts`.** Next 16
+  deprecated and renamed the file convention, and the exported function is
+  `proxy` too. The rename matters beyond naming: proxy runs on the Node.js
+  runtime and cannot be configured back to Edge, which is what lets `auth.ts`
+  stay the single module SPEC §2.6 asks for instead of the usual edge-safe
+  `auth.config.ts` split. Its `matcher` is a positive list of guarded pages —
+  never a negative lookahead — because SPEC §2.2 depends on it never matching
+  `/api/status/*`. Read the header in `proxy.ts` before touching it.
 - **Windows is the development machine.** npm scripts must work under `cmd.exe`:
   no `${VAR:-default}`, no POSIX-only shell syntax. Read ports and config from
   `process.env` in code, or let the framework read them.
