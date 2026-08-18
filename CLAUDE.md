@@ -100,6 +100,13 @@ PROCESS.md, ai-history/   graded deliverables; ai-history/ is tracked
   contract's source outside `rootDir` and break for no gain.
 - **`concurrently -k`**: if one app crashes, both stop. That is deliberate — a
   half-dead system is worse than an obvious one.
+- **`dotenv-cli` runs with `--no-expand`, repo-wide.** Without it `dotenv-expand`
+  treats the `$` separators in a bcrypt hash as variable references and eats
+  them: `AUTH_USER_PASSWORD_HASH=$2b$10$xedVEx…` arrives at the app as
+  `$2b$10.kU2…`, which never matches any password and reports nothing. Quoting
+  does not help — only the flag does. The cost is that `${OTHER_VAR}`
+  interpolation is off in `.env` for everyone; there is a note at the top of
+  `.env.example` saying so, because the failure is otherwise silent.
 - **Windows is the development machine.** npm scripts must work under `cmd.exe`:
   no `${VAR:-default}`, no POSIX-only shell syntax. Read ports and config from
   `process.env` in code, or let the framework read them.

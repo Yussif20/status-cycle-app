@@ -12,9 +12,9 @@
   ],
   "scripts": {
     "setup": "node scripts/setup-env.mjs",
-    "dev": "npm run setup && dotenv -e .env -- concurrently -k -n web,svc -c cyan,magenta \"npm run dev -w apps/web\" \"npm run dev -w apps/status-service\"",
-    "build": "dotenv -e .env -- npm run build --workspaces --if-present",
-    "start": "dotenv -e .env -- concurrently -k -n web,svc -c cyan,magenta \"npm run start -w apps/web\" \"npm run start -w apps/status-service\"",
+    "dev": "npm run setup && dotenv -e .env --no-expand -- concurrently -k -n web,svc -c cyan,magenta \"npm run dev -w apps/web\" \"npm run dev -w apps/status-service\"",
+    "build": "dotenv -e .env --no-expand -- npm run build --workspaces --if-present",
+    "start": "dotenv -e .env --no-expand -- concurrently -k -n web,svc -c cyan,magenta \"npm run start -w apps/web\" \"npm run start -w apps/status-service\"",
     "test": "npm run test -w apps/status-service",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
