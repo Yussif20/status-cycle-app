@@ -118,6 +118,24 @@ runs the service in production, so the image cannot prune dev dependencies and
 is larger than it should be. That is a consequence of "nothing is compiled to
 `dist/`" that only becomes visible once you package the thing.
 
+The container was right on the first try; the deployment was not. Railway
+inspected the repo, found the npm workspaces, and offered a service per
+workspace — so the first deploy ran only `apps/status-service`, built by
+Railway's own builder, having never seen the `Dockerfile`. It then failed in the
+most unhelpful way available: the service started correctly, bound `127.0.0.1`
+as designed, and became permanently unreachable to a health check arriving from
+outside the container. No error, no log line, an hour and a half of retries, and
+the only clue was the service being named after a workspace package instead of
+the repo.
+
+Two things are worth taking from that. Verifying the image locally was what made
+the diagnosis quick — the container was already known-good, so the fault had to
+be in what the platform was doing with it. And a decision that is correct for
+the app can be exactly what makes a deployment fail silently; §2.5's
+`127.0.0.1` bind is a good decision that produced a terrible failure mode one
+layer out. Both are written up in `README.md` under "Things that will bite you",
+which is where I would look for them.
+
 ## What I would do differently with more time
 
 State is in memory, so a restart resets it. For more than one service instance

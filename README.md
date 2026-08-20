@@ -4,6 +4,10 @@ A status cycles `pending → accepted → blocked → pending` on a small Fastif
 service, one step every minute. A Next.js app displays it live over SSE, and a
 logged-in user can pause and resume the cycle.
 
+**Running at <https://status-cycle-app-production.up.railway.app>** —
+`reviewer@example.com` / `status-cycle`. Deployment is out of scope in the spec;
+see [Deploy](#deploy) for why it was added anyway and what constrains it.
+
 `SPEC.md` is the authority for every decision here — transport, auth, pause
 semantics, the payload shape, and what is deliberately out of scope. It was
 written before any code. If the code and the spec disagree, the spec wins.
@@ -91,6 +95,9 @@ and only surfaces later as `AUTH_USER_EMAIL is not set` during the build.
 
 ## Deploy
 
+**Live: <https://status-cycle-app-production.up.railway.app>** — sign in with the
+credentials above. One Railway service, EU West, one replica.
+
 **SPEC §5 puts deployment out of scope, and it stayed there while the app was
 built.** The `Dockerfile` and `railway.toml` were added afterwards, on request,
 to put the dashboard on a public URL. They are an addition beyond the spec, not
@@ -124,9 +131,19 @@ variable, so `npm start` needs no change.
 node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
 ```
 
+That warning is not theoretical, and the trap is worse than forgetting. Railway
+reads `.env.example` out of the repo and pre-fills a "Suggested Variables" panel
+from it, so the committed `dev-service-token-change-me` and
+`dev-auth-secret-change-me` arrive already filled in, looking like sensible
+defaults. Accept them and the deployment runs on an `AUTH_SECRET` that is public
+in this repo — enough for anyone reading it to forge a session cookie. Replace
+both before the first deploy, and do not assume a pre-filled value is a safe
+one.
+
 `AUTH_USER_PASSWORD_HASH` contains `$` separators. If a host's variable UI eats
 them, `auth.ts` refuses to boot with an explicit message rather than silently
-rejecting every password — check the deploy logs first.
+rejecting every password — check the deploy logs first. (Railway's does not eat
+them; the hash arrives intact.)
 
 ### Run the container locally
 
@@ -217,6 +234,36 @@ from a service that is running perfectly. That is why `STATUS_SERVICE_URL` in
 `.env.example` is written as an IP address rather than a hostname, and why the
 `curl` commands below use one. Use <http://127.0.0.1:3000> in the browser too,
 for consistency.
+
+### A host that deploys one service per workspace will hang, not fail
+
+This one cost an hour and a half of health-check retries before anything said
+why, so it is worth naming precisely.
+
+Point Railway — or anything else that inspects a repo and guesses — at this
+repo, and it finds the npm workspaces and offers **a service per workspace**:
+one for `@status-cycle/web`, one for `@status-cycle/status-service`. Accept
+that and neither service is rooted at the repo, so neither ever sees
+`/Dockerfile` or `/railway.toml`. They get built with the host's own detection
+and started with `npm run start --workspace=…`, which is the bare command
+without the `dotenv-cli` wrapper — the same trap as the first item in this
+section, one layer further out.
+
+The status-service half then fails in a way that produces no error at all. It
+starts correctly and binds `127.0.0.1:4000`, exactly as it is supposed to. But
+a platform health check comes from **outside** the container, and `127.0.0.1`
+is unreachable from there by definition. So the health check cannot ever pass,
+the platform keeps retrying, and the deployment sits in "in progress" until it
+times out. Nothing is wrong with the service. Nothing is logged. The only
+visible clue is the service being **named after a workspace package**
+(`@status-cycle/status-service`) rather than after the repo
+(`status-cycle-app`).
+
+The fix is one service with **no root directory set**, so the config files at
+the repo root are visible. Confirm it before waiting on a health check: the
+build log's first lines should read `load build definition from Dockerfile` and
+`FROM node:24-slim`. If they name the host's own builder instead, the root
+directory is still wrong and the health check will hang again.
 
 ## What to try
 
