@@ -1,0 +1,20 @@
+# Installed inside the image instead. Copying the host's tree would drop a
+# Windows install into a Linux container and clobber `npm ci`.
+node_modules/
+
+# .env is gitignored but it is still in the build context, and copying it would
+# bake the local development secrets into an image layer. The host injects the
+# environment at run time (SPEC.md §4 keeps them in one place; here that place
+# is the platform, not a file).
+.env
+.env.local
+
+# Built inside the image.
+.next/
+dist/
+*.tsbuildinfo
+
+.git/
+.gitignore
+npm-debug.log*
+.DS_Store

@@ -1,0 +1,27 @@
+# Railway service configuration.
+#
+# TOML rather than railway.json because the one setting that matters here needs
+# a reason attached to it, and JSON has nowhere to put one.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+# The whole point of this file. SPEC.md §2.7 holds the status and its timer in
+# memory, in the service process — so a second replica is a second status, and
+# whichever one a request lands on answers differently. Pinning it here means
+# the constraint travels with the repo instead of living in a dashboard field
+# that anyone can raise to 2 without knowing what it costs.
+numReplicas = 1
+
+# /login, not /, because app/page.tsx redirects and this wants a 200. It also
+# deliberately does not check the status service: the dashboard is designed to
+# render while the service is down and fill itself in when it returns, so a
+# health check that failed on a service blip would restart a container that is
+# doing exactly what §2.11 asks of it.
+healthcheckPath = "/login"
+
+# `concurrently -k` already brings both processes down together if either one
+# dies, so a restart here is a restart of a genuinely dead container.
+restartPolicyType = "ON_FAILURE"
