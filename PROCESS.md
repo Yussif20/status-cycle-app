@@ -99,6 +99,25 @@ ones worth naming:
   than decremented locally.
 - Ran the whole thing from a clean clone, using only `README.md`.
 
+## Deploying, which §5 says is out of scope
+
+It still is. Nothing was built with deployment in mind, and `SPEC.md` was not
+edited to pretend otherwise — the `Dockerfile` and `railway.toml` were added
+after the app was finished, because a public URL is easier to review than a
+clone.
+
+What made that a small change rather than a rewrite is that the spec had already
+decided the two things a deployment has to respect. §2.7 puts the status and its
+timer in memory, so the deployment is pinned to a single replica. §2.5 binds the
+service to `127.0.0.1`, so both processes share one container and only the web
+port is published. Deploying did not require relaxing either; it required
+writing them down somewhere a host can read.
+
+The one thing it did surface: `tsx` is listed as a devDependency but is what
+runs the service in production, so the image cannot prune dev dependencies and
+is larger than it should be. That is a consequence of "nothing is compiled to
+`dist/`" that only becomes visible once you package the thing.
+
 ## What I would do differently with more time
 
 State is in memory, so a restart resets it. For more than one service instance

@@ -89,6 +89,65 @@ Per workspace: append `-w apps/web`, `-w apps/status-service` or
 run `npm run setup` first: a missing `.env` is silent at the `dotenv-cli` layer
 and only surfaces later as `AUTH_USER_EMAIL is not set` during the build.
 
+## Deploy
+
+**SPEC §5 puts deployment out of scope, and it stayed there while the app was
+built.** The `Dockerfile` and `railway.toml` were added afterwards, on request,
+to put the dashboard on a public URL. They are an addition beyond the spec, not
+part of it — nothing in `SPEC.md` was changed to accommodate them.
+
+Both apps run in **one container, as one instance**, and that is forced by the
+spec rather than chosen for convenience:
+
+- The service holds the status and its timer **in memory** (§2.7), so a second
+  replica is a second status and requests disagree depending on where they
+  land. `numReplicas = 1` in `railway.toml` pins that. It also rules out
+  anything serverless — the timer needs a process that stays alive.
+- The service binds **`127.0.0.1`** (§2.5) and the browser never reaches it. Two
+  containers would mean putting it on a public address and undoing that; one
+  container keeps it internal, and only port 3000 is published.
+
+Consequence worth knowing: a redeploy or a restart resets the cycle to
+`pending`, running. That is §2.7 behaving as written, not a deployment fault.
+
+### Environment
+
+Eight variables, the same ones `.env.example` documents, set on the host instead
+of in a file. There is no `.env` in the image — `.dockerignore` keeps it out —
+and `dotenv-cli` is silent when the file is missing and never overrides a real
+variable, so `npm start` needs no change.
+
+**Generate fresh values for `SERVICE_TOKEN` and `AUTH_SECRET`.** The ones in
+`.env.example` are committed, public, and for local use only:
+
+```bash
+node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
+```
+
+`AUTH_USER_PASSWORD_HASH` contains `$` separators. If a host's variable UI eats
+them, `auth.ts` refuses to boot with an explicit message rather than silently
+rejecting every password — check the deploy logs first.
+
+### Run the container locally
+
+Worth doing before pushing, because it is the same image the host builds:
+
+```bash
+docker build -t status-cycle .
+docker run --rm -p 3000:3000 --env-file .env -e STATUS_INTERVAL_MS=3000 status-cycle
+```
+
+`--env-file .env` reuses the local values and sidesteps every `$`-quoting
+problem. Then <http://127.0.0.1:3000>, and everything under "What to try" below
+applies unchanged — including `curl http://127.0.0.1:4000/health` from the host,
+which must fail to connect. That is §2.5 holding: the service is in the
+container, not on the network.
+
+The image is ~1.6 GB, which is large for what it does. The usual
+`npm prune --omit=dev` is not available: `tsx` is a devDependency but is what
+*runs* the service in production, so pruning would leave the service unable to
+start.
+
 ## Things that will bite you
 
 ### `npm run dev -w apps/web` bypasses the env injection
@@ -200,6 +259,7 @@ apps/web/                 Next.js App Router — pages, proxy routes, auth
 apps/status-service/      Fastify — owns the status, the timer and the SSE stream
 packages/contract/        the shared payload type, source-only, no build step
 scripts/setup-env.mjs     creates .env from .env.example
+Dockerfile, railway.toml  both apps in one container — added after the fact, see Deploy
 SPEC.md                   the decisions, written before the code
 PROCESS.md                how the work was done
 ai-history/               the AI session transcripts, in order
